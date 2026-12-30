@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rennleitung</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b2c2e;--lane:#1d1e20;--line:#55575b;--ink:#fff;--dim:#c3c5c9;--red:#e1251b;--go:#3fc264;
+--num:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--txt:Barlow,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+#wach{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:.01;z-index:-1;pointer-events:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--txt);overflow-x:hidden}
+h1,h2,p{margin:0}
+h2{font:600 24px/1.1 var(--num)}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:none;border-radius:4px;cursor:pointer;font-weight:600}
+button:hover{background:#ffffff14}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:#fff;color:#1d1e20;border-color:#fff}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,select{min-height:44px;background:var(--lane);border:1px solid var(--line);border-radius:4px;padding:0 10px;width:100%}
+.wrap{max-width:1500px;margin:auto;padding:0 clamp(16px,3vw,40px)}
+.kerb{height:14px;background:repeating-linear-gradient(100deg,var(--red) 0 48px,#fff 48px 96px)}
+.dim{color:var(--dim)}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:14px}
+h1{font:italic 700 34px/1 var(--num);margin-right:auto}
+#connect{background:#fff;color:#1d1e20;border-color:#fff}
+#connect.on{background:none;color:#fff;border-color:var(--go)}
+#note{background:#fff;color:#1d1e20;padding:12px 0}
+#note a{color:inherit}
+.stage{display:grid;grid-template-columns:1fr auto 1fr;gap:16px 28px;align-items:center;padding-block:10px 22px}
+.modes{display:flex;flex-wrap:wrap;gap:8px}
+.goal{display:flex;align-items:center;gap:8px;flex-basis:100%}
+.goal input{width:84px}
+.mid{text-align:center}
+.lights{display:flex;gap:12px;justify-content:center;background:#111214;padding:10px 16px;border-radius:8px}
+.lights i{width:clamp(26px,3.4vw,48px);aspect-ratio:1;border-radius:50%;background:#3b1613;box-shadow:inset 0 0 0 3px #000}
+.lights i.on{background:#ff3426;box-shadow:0 0 22px #ff3426aa}
+#clock{font:italic 700 clamp(48px,6.5vw,92px)/1 var(--num);font-variant-numeric:tabular-nums;margin-top:10px}
+#hint{min-height:1.5em}
+.act{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#main{background:var(--red);border-color:var(--red);font-size:20px;min-height:58px;padding:0 26px}
+#main:hover{background:#c51d14}
+#board{--h:clamp(118px,15vh,158px);position:relative;background:var(--lane)}
+.row{position:absolute;left:0;right:0;top:0;height:var(--h);transform:translateY(calc(var(--r)*100%));transition:transform .6s;border-bottom:3px dashed #ffffff55}
+.row:last-child{border-bottom-color:#ffffff55}
+.row .wrap{height:100%;display:grid;grid-template:1fr 42px/clamp(56px,7vw,104px) minmax(0,1.6fr) .6fr 1fr 1fr .9fr;column-gap:16px;align-items:center}
+.pos{grid-row:1/3;align-self:stretch;display:grid;place-items:center;background:var(--c);color:var(--k);font:italic 700 clamp(56px,7vw,96px)/1 var(--num)}
+.name{font:600 clamp(26px,3.2vw,46px)/1 var(--num);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name small{font:500 15px var(--txt);margin-left:10px;color:var(--dim)}
+.v{text-align:right;font:600 clamp(26px,3.2vw,46px)/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.v small{display:block;font:500 14px/1.3 var(--txt);color:var(--dim)}
+.v.pb::first-line{color:#d98cff}
+.slot{grid-column:2/7;position:relative;height:34px;align-self:start}
+.slot::before{content:"";position:absolute;left:0;right:0;top:15px;height:5px;background:#000;border-block:1px solid #9a9ca0}
+.slot::after{content:"";position:absolute;right:0;top:2px;width:12px;height:31px;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/12px 12px}
+.car{position:absolute;top:4px;left:0;width:58px;height:26px;color:var(--c)}
+.car svg{display:block;width:100%;height:100%}
+.fuel{position:absolute;right:20px;top:33px;width:110px;height:6px;background:#000}
+.fuel i{display:block;height:100%;background:#fff}
+.fuel.low i{background:#ff3426}
+.row.flash::after{content:"";position:absolute;inset:0;background:var(--c);opacity:0;animation:f .7s;pointer-events:none}
+@keyframes f{from{opacity:.45}}
+.low3{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px;padding-block:32px 48px}
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid #ffffff2b;white-space:nowrap}
+th{font-weight:600}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td.b{font-weight:600;box-shadow:inset 0 -4px #a02bd6}
+ol{margin:12px 0 0;padding:0;list-style:none}
+li{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff2b}
+li b{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+dialog{width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);border:0;border-radius:8px;padding:24px}
+dialog::backdrop{background:#000b}
+dialog section{margin-top:24px}
+.d{display:grid;grid-template-columns:44px 52px minmax(0,1.4fr) 1fr 1fr;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff2b}
+.d input[type=checkbox]{width:26px;min-height:26px;accent-color:#fff}
+.d input[type=color]{padding:3px}
+.d input[type=range],.opts input[type=range]{padding:0;border:0;background:none;accent-color:#fff}
+.d label span{display:block;font-size:14px;color:var(--dim)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.opts span{display:block;margin-bottom:4px}
+.end{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:24px}
+@media(max-width:900px){
+ .stage{grid-template-columns:1fr}.mid{order:-1}.act{justify-content:stretch}.act button{flex:1}
+ .low3{grid-template-columns:minmax(0,1fr)}
+ #board{--h:150px}
+ .row .wrap{grid-template:44px 52px 1fr/56px 1fr 1fr 1fr;column-gap:10px;padding-left:0}
+ .pos{grid-row:1/4}.name{grid-column:2/5}.v{font-size:25px}.laps{display:none}.slot{grid-column:2/5}
+ .d{grid-template-columns:32px 48px minmax(0,1fr)}.d label{grid-column:1/4}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="kerb"></div>
+<video id="wach" loop playsinline tabindex="-1" aria-hidden="true" src="data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAA3sEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggGETbuMU6uEHFO7a1Osgg3W7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAxV0GNTGF2ZjYwLjE2LjEwMUSJiECvUAAAAAAAFlSua0CmrgEAAAAAAAA414EBc8WI8hu0DDCQIUicgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QL68IA4ImwgUC6gUCagQKuAQAAAAAAAFzXgQJzxYglurKCNhcgKJyBACK1nIN1bmSIgQCGhkFfT1BVU1aqg2MuoFa7hATEtACDgQLhkZ+BAbWIQOdwAAAAAABiZIEQY6KTT3B1c0hlYWQBATgBgLsAAAAAABJUw2dA1nNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjAuMTYuMTAxc3PWY8CLY8WI8hu0DDCQIUhnyKFFo4dFTkNPREVSRIeUTGF2YzYwLjMxLjEwMiBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjA0LjAwMDAwMDAwMABzc9djwItjxYglurKCNhcgKGfIokWjh0VOQ09ERVJEh5VMYXZjNjAuMzEuMTAyIGxpYm9wdXNnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjA0LjAwODAwMDAwMAAfQ7Z1S3DngQCji4IAAIAIC+Y7I6tgo62BAACAEAMAnQEqQABAAABHCIWFiIWEiAICAnTyW5Zwx0hMAVYwAP7+66dRNUCjioIAFYAICKyzDsajioIAKYAICKyzDsajioIAPYAICKyzDsajioIAUYAICKyzDsajioIAZYAICKyzDsajioIAeYAICKyzDsajioIAjYAICKyzDsajioIAoYAICKyzDsajioIAtYAICKyzDsajioIAyYAICKyzDsajloEAyADRAQABEBAAGAAYWC/0AAiOgACjioIA3YAICKyzDsajioIA8YAICKyzDsajioIBBYAICKyzDsajioIBGYAICKyzDsajioIBLYAICKyzDsajioIBQYAICKyzDsajioIBVYAICKyzDsajioIBaYAICKyzDsajioIBfYAICKyzDsajioIBkYAICKyzDsajloEBkADRAQABEBAAGAAYWC/0AAiOgACjioIBpYAICKyzDsajioIBuYAICKyzDsajioIBzYAICKyzDsajioIB4YAICKyzDsajioIB9YAICKyzDsajioICCYAICKyzDsajioICHYAICKyzDsajioICMYAICKyzDsajioICRYAICKyzDsajioICWYAICKyzDsajloECWADRAQABEBAAGAAYWC/0AAiOgACjioICbYAICKyzDsajioICgYAICKyzDsajioIClYAICKyzDsajioICqYAICKyzDsajioICvYAICKyzDsajioIC0YAICKyzDsajioIC5YAICKyzDsajioIC+YAICKyzDsajioIDDYAICKyzDsajioIDIYAICKyzDsajloEDIADRAQABEBAAGAAYWC/0AAiOgACjioIDNYAICKyzDsajioIDSYAICKyzDsajioIDXYAICKyzDsajioIDcYAICKyzDsajioIDhYAICKyzDsajioIDmYAICKyzDsajioIDrYAICKyzDsajioIDwYAICKyzDsajioID1YAICKyzDsajioID6YAICKyzDsajloED6ADRAQABEBAAGAAYWC/0AAiOgACjioID/YAICKyzDsajioIEEYAICKyzDsajioIEJYAICKyzDsajioIEOYAICKyzDsajioIETYAICKyzDsajioIEYYAICKyzDsajioIEdYAICKyzDsajioIEiYAICKyzDsajioIEnYAICKyzDsajioIEsYAICKyzDsajloEEsADRAQABEBAAGAAYWC/0AAiOgACjioIExYAICKyzDsajioIE2YAICKyzDsajioIE7YAICKyzDsajioIFAYAICKyzDsajioIFFYAICKyzDsajioIFKYAICKyzDsajioIFPYAICKyzDsajioIFUYAICKyzDsajioIFZYAICKyzDsajioIFeYAICKyzDsajloEFeADRAQABEBAUYABhYL/QACI6AACjioIFjYAICKyzDsajioIFoYAICKyzDsajioIFtYAICKyzDsajioIFyYAICKyzDsajioIF3YAICKyzDsajioIF8YAICKyzDsajioIGBYAICKyzDsajioIGGYAICKyzDsajioIGLYAICKyzDsajioIGQYAICKyzDsajloEGQADRAQABEBAAGAAYWC/0AAiOgACjioIGVYAICKyzDsajioIGaYAICKyzDsajioIGfYAICKyzDsajioIGkYAICKyzDsajioIGpYAICKyzDsajioIGuYAICKyzDsajioIGzYAICKyzDsajioIG4YAICKyzDsajioIG9YAICKyzDsajioIHCYAICKyzDsajloEHCADRAQABEBAAGAAYWC/0AAiOgACjioIHHYAICKyzDsajioIHMYAICKyzDsajioIHRYAICKyzDsajioIHWYAICKyzDsajioIHbYAICKyzDsajioIHgYAICKyzDsajioIHlYAICKyzDsajioIHqYAICKyzDsajioIHvYAICKyzDsajioIH0YAICKyzDsajloEH0ADRAQABEBAAGAAYWC/0AAiOgACjioIH5YAICKyzDsajioIH+YAICKyzDsajioIIDYAICKyzDsajioIIIYAICKyzDsajioIINYAICKyzDsajioIISYAICKyzDsajioIIXYAICKyzDsajioIIcYAICKyzDsajioIIhYAICKyzDsajioIImYAICKyzDsajloEImADRAQABEBAAGAAYWC/0AAiOgACjioIIrYAICKyzDsajioIIwYAICKyzDsajioII1YAICKyzDsajioII6YAICKyzDsajioII/YAICKyzDsajioIJEYAICKyzDsajioIJJYAICKyzDsajioIJOYAICKyzDsajioIJTYAICKyzDsajioIJYYAICKyzDsajloEJYADRAQABEBAAGAAYWC/0AAiOgACjioIJdYAICKyzDsajioIJiYAICKyzDsajioIJnYAICKyzDsajioIJsYAICKyzDsajioIJxYAICKyzDsajioIJ2YAICKyzDsajioIJ7YAICKyzDsajioIKAYAICKyzDsajioIKFYAICKyzDsajioIKKYAICKyzDsajloEKKADRAQABEBAAGAAYWC/0AAiOgACjioIKPYAICKyzDsajioIKUYAICKyzDsajioIKZYAICKyzDsajioIKeYAICKyzDsajioIKjYAICKyzDsajioIKoYAICKyzDsajioIKtYAICKyzDsajioIKyYAICKyzDsajioIK3YAICKyzDsajioIK8YAICKyzDsajloEK8ADRAQABEBAAGAAYWC/0AAiOgACjioILBYAICKyzDsajioILGYAICKyzDsajioILLYAICKyzDsajioILQYAICKyzDsajioILVYAICKyzDsajioILaYAICKyzDsajioILfYAICKyzDsajioILkYAICKyzDsajioILpYAICKyzDsajioILuYAICKyzDsajloELuADRAQABEBAAGAAYWC/0AAiOgACjioILzYAICKyzDsajioIL4YAICKyzDsajioIL9YAICKyzDsajioIMCYAICKyzDsajioIMHYAICKyzDsajioIMMYAICKyzDsajioIMRYAICKyzDsajioIMWYAICKyzDsajioIMbYAICKyzDsajioIMgYAICKyzDsajloEMgADRAQABEBAAGAAYWC/0AAiOgACjioIMlYAICKyzDsajioIMqYAICKyzDsajioIMvYAICKyzDsajioIM0YAICKyzDsajioIM5YAICKyzDsajioIM+YAICKyzDsajioINDYAICKyzDsajioINIYAICKyzDsajioINNYAICKyzDsajioINSYAICKyzDsajloENSADRAQABEBAAGAAYWC/0AAiOgACjioINXYAICKyzDsajioINcYAICKyzDsajioINhYAICKyzDsajioINmYAICKyzDsajioINrYAICKyzDsajioINwYAICKyzDsajioIN1YAICKyzDsajioIN6YAICKyzDsajioIN/YAICKyzDsajioIOEYAICKyzDsajloEOEADRAQABEBAUYABhYL/QACI6AACjioIOJYAICKyzDsajioIOOYAICKyzDsajioIOTYAICKyzDsajioIOYYAICKyzDsajioIOdYAICKyzDsajioIOiYAICKyzDsajioIOnYAICKyzDsajioIOsYAICKyzDsajioIOxYAICKyzDsajioIO2YAICKyzDsajloEO2ADRAQABEBAAGAAYWC/0AAiOgACjioIO7YAICKyzDsajioIPAYAICKyzDsajioIPFYAICKyzDsajioIPKYAICKyzDsajioIPPYAICKyzDsajioIPUYAICKyzDsajioIPZYAICKyzDsajioIPeYAICKyzDsajioIPjYAICKyzDsagk6GKgg+hAAgIrLMOxnWihADN/mAcU7trkbuPs4EAt4r3gQHxggJg8IEQ"></video>
+<header><div class="wrap">
+  <h1>Rennleitung</h1>
+  <button id="connect">Mit Bahn verbinden</button>
+  <button id="demo">Demo</button>
+  <button id="setup">Fahrer und Einstellungen</button>
+  <button id="awake">Display bleibt an</button>
+  <button id="full">Vollbild</button>
+</div></header>
+<div id="note" role="status" hidden><div class="wrap" id="noteText"></div></div>
+
+<main>
+<div class="wrap stage">
+  <div class="modes">
+    <button data-mode="training">Training</button>
+    <button data-mode="runden">Rundenrennen</button>
+    <button data-mode="zeit">Zeitrennen</button>
+    <label class="goal" id="goal"><input id="goalN" type="number" min="1" max="999" inputmode="numeric"><span id="goalU"></span></label>
+  </div>
+  <div class="mid">
+    <div class="lights" role="img" aria-label="Startampel"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="clock">0:00</div>
+    <p id="hint" class="dim" aria-live="polite"></p>
+  </div>
+  <div class="act"><button id="stop">Rennen beenden</button><button id="main">Start</button></div>
+</div>
+<div id="board"></div>
+<div class="wrap low3">
+  <section><h2>Rundenzeiten</h2><div class="scroll" id="laps"></div></section>
+  <section><h2 id="recT">Streckenrekorde</h2><ol id="recs"></ol></section>
+  <section><h2>Letzte Rennen</h2><ol id="hist"></ol></section>
+</div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <h2 id="dlgT">Fahrer und Einstellungen</h2>
+  <p class="dim">Die Nummer entspricht der Reglernummer. Tempo und Bremse gehen direkt ans Auto, es muss dafür auf der Bahn stehen.</p>
+  <section id="drv"></section>
+  <section class="opts">
+    <label><span>Name der Strecke (eigene Rekorde je Strecke)</span><input id="oTrack" maxlength="40"></label>
+    <label><span>Ansagen</span><select id="oVoice"><option value="0">Aus</option><option value="1">Bestzeiten und Rennverlauf</option><option value="2">Zusätzlich jede Runde</option></select></label>
+    <label><span>Kürzeste gültige Runde (Sekunden)</span><input id="oMin" type="number" min="0.5" max="60" step="0.5"></label>
+  </section>
+  <p class="dim" id="diag" style="margin-top:24px"></p>
+  <div class="end"><button id="wipe">Rekorde dieser Strecke löschen</button><button id="close" aria-pressed="true">Fertig</button></div>
+</dialog>
+
+<script>
+"use strict";
+{
+/* ---------- Hilfen und gespeicherte Einstellungen ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem("rl." + k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem("rl." + k, JSON.stringify(v)); } catch {} };
+const sec = ms => ms == null ? "–" : ms >= 60000
+  ? Math.floor(ms / 60000) + ":" + (ms % 60000 / 1000).toFixed(2).padStart(5, "0").replace(".", ",")
+  : (ms / 1000).toFixed(2).replace(".", ",");
+const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+const COLORS = ["#e1251b", "#2f7de1", "#ffd21f", "#35b558", "#ff8a1f", "#f2f2f2"];
+const cfg = Object.assign({ mode: "training", laps: 10, minutes: 5, track: "Unsere Bahn", voice: 1, min: 1, awake: true }, load("cfg", {}));
+const saved = load("drivers", []);
+const drivers = COLORS.map((c, i) => Object.assign({ name: "Fahrer " + (i + 1), color: c, on: i < 2, speed: null, brake: null }, saved[i]));
+let records = load("records", []), history = load("history", []);
+const saveCfg = () => save("cfg", cfg), saveDrivers = () => save("drivers", drivers);
+
+/* ---------- Protokoll der Control Unit (nach carreralib, MIT) ---------- */
+const SVC = "39df7777-b1b4-b90b-57f1-7144ae4e4a6a", OUT = "39df8888-b1b4-b90b-57f1-7144ae4e4a6a", NOT = "39df9999-b1b4-b90b-57f1-7144ae4e4a6a";
+const nib = n => 0x30 + n;
+const pack = (cmd, ...n) => { const a = [cmd.charCodeAt(0), ...n.map(nib)]; a.push(nib(n.reduce((s, x) => s + x, 0) & 15)); return Uint8Array.from(a); };
+const word = (w, id, val, rep = 1) => { const b = w | id << 5; return pack("J", b & 15, b >> 4, val, rep); };
+const POLL = Uint8Array.of(0x3f), RESET = pack("=", 1, 0), START = pack("T", 2), UNMASK = pack(":", 0, 0);
+const SPEED = [0, 1, 2, 3, 5, 6, 7, 9, 11, 13, 15], BRAKE = [0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+
+function parse(raw) {
+  let b = [...raw];
+  if (b.at(-1) === 0x24) b = [b.length === 6 ? 0x30 : 0x3f, ...b.slice(0, -1)];   // Bluetooth lässt den Kopf weg
+  const v = i => b[i] & 15;
+  if (b[0] !== 0x3f) return { type: "ack", cmd: String.fromCharCode(b[0]) };
+  if (b[1] === 0x3a && b.length >= 16)
+    return { type: "status", fuel: b.slice(2, 10).map(x => x & 15), start: v(10), mode: v(11), pit: v(12) | v(13) << 4 };
+  if (b[1] >= 0x31 && b[1] <= 0x38 && b.length >= 12) {
+    let t = 0; for (const [i, s] of [[2,24],[3,28],[4,16],[5,20],[6,8],[7,12],[8,0],[9,4]]) t += v(i) * 2 ** s;
+    return { type: "timer", id: v(1) - 1, time: t, sector: v(10) };
+  }
+  return { type: "other" };
+}
+
+/* ---------- Verbindung: abwechselnd fragen und Antwort abwarten ---------- */
+const link = { state: "off", port: null, queue: [], demo: false, run: 0 };
+const send = (...m) => { if (link.state === "on") link.queue.push(...m); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function loop(port, run) {
+  let silent = 0, first = true;
+  while (link.run === run) {
+    const msg = link.queue.shift() || POLL;
+    let reply = null;
+    try {
+      const answer = port.next();
+      await port.write(msg);
+      reply = await Promise.race([answer, wait(1000)]);
+    } catch (e) { if (!port.alive()) throw e; await wait(200); }
+    if (link.run !== run) return;
+    if (!reply) { if (++silent > 4 || !port.alive()) throw Error("Keine Antwort"); continue; }
+    silent = 0;
+    if (first) { first = false; setLink("on"); }
+    receive(parse(reply));
+    if (port.pause) await wait(port.pause);
+  }
+}
+
+function mailbox() {
+  const box = [], waiting = [];
+  return { put: d => { const w = waiting.shift(); w ? w(d) : box.push(d); }, next: () => box.length ? Promise.resolve(box.shift()) : new Promise(r => { waiting.length = 0; waiting.push(r); }) };
+}
+
+async function openBle(device) {
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(SVC);
+  const [out, inp] = [await svc.getCharacteristic(OUT), await svc.getCharacteristic(NOT)];
+  const m = mailbox();
+  inp.oncharacteristicvaluechanged = e => { const v = e.target.value; m.put(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength))); };
+  await inp.startNotifications();
+  return { write: d => out.writeValue(d), next: m.next, alive: () => device.gatt.connected, close: () => { try { device.gatt.disconnect(); } catch {} } };
+}
+
+async function connect(all) {
+  if (!navigator.bluetooth) {
+    note(/iPhone|iPad/.test(navigator.userAgent)
+      ? "Safari und Chrome auf iPhone und iPad können kein Bluetooth. Öffne die Datei auf einem Laptop mit Chrome oder Edge."
+      : "Dieser Browser hat hier keinen Bluetooth-Zugriff. Öffne die Datei auf einem Laptop mit Chrome oder Edge. Firefox kann es nicht.");
+    return;
+  }
+  let device;
+  try {
+    device = await navigator.bluetooth.requestDevice(all ? { acceptAllDevices: true, optionalServices: [SVC] }
+      : { filters: [{ namePrefix: "Control" }, { services: [SVC] }], optionalServices: [SVC] });
+  } catch (e) {
+    note(`Kein Adapter ausgewählt. Ist die Bahn an und die Carrera-App auf dem Handy geschlossen? <button id="all">Alle Bluetooth-Geräte anzeigen</button>`, true);
+    $("all").onclick = () => connect(true);
+    return;
+  }
+  disconnect(); newSession();
+  const run = ++link.run; let tries = 0;
+  link.demo = false;
+  while (link.run === run) {
+    setLink(tries ? "retry" : "wait");
+    let port;
+    try {
+      port = await openBle(device);
+      if (link.run !== run) { port.close(); return; }
+      link.port = port; link.queue = [UNMASK];
+      note("");
+      await loop(port, run);
+    } catch (e) {
+      if (link.run !== run) return;
+      port?.close();
+      if (link.state === "on") tries = 0;
+      if (++tries > 8) { disconnect(); note("Die Verbindung klappt nicht. Schalte die Control Unit kurz aus und wieder ein und verbinde neu."); return; }
+      setLink("retry");
+      await wait(Math.min(1500 * tries, 6000));
+    }
+  }
+}
+function disconnect() { link.run++; link.port?.close(); link.port = null; link.queue = []; link.demo = false; setLink("off"); }
+
+/* ---------- Simulierte Bahn, spricht dasselbe Protokoll ---------- */
+function simulator() {
+  const m = mailbox(), t0 = performance.now(), events = [];
+  let base = 0, start = 0, dead = false, seq = 0;
+  const now = () => performance.now() - t0;
+  const cars = drivers.map((d, i) => ({ i, next: now() + 700 + i * 260, fuel: 15 })).filter(c => drivers[c.i].on);
+  let last = now();
+  const tick = setInterval(() => {
+    const n = now(), dt = n - last; last = n;
+    if (start) { cars.forEach(c => c.next += dt); return; }
+    for (const c of cars) if (n >= c.next) {
+      events.push([c.i, Math.round(c.next - base)]);
+      c.next += 5200 + c.i * 130 + Math.random() * 1500; c.fuel = c.fuel > 1 ? c.fuel - 1 : 15;
+    }
+  }, 20);
+  const press = () => {
+    if (start === 0) { start = 1; clearInterval(seq); }
+    else if (start === 1) { start = 2; seq = setInterval(() => { if (++start > 6) { start = 0; clearInterval(seq); } }, 700); }
+  };
+  const answer = d => {
+    const c = String.fromCharCode(d[0]);
+    if (c === "T") press();
+    if (c === "=") { base = now(); events.length = 0; }
+    if (c !== "?") return Uint8Array.of(d[0]);
+    if (events.length) {
+      const [id, t] = events.shift(), n = s => t >>> s & 15;
+      return Uint8Array.from([...pack("?", id + 1, n(24), n(28), n(16), n(20), n(8), n(12), n(0), n(4), 1)].slice(1).concat(0x24));
+    }
+    const f = Array(8).fill(0); cars.forEach(c => f[c.i] = c.fuel);
+    return Uint8Array.from([0x3a, ...[...f, start, 1, 0, 0, 6, 0].map(nib), 0x24]);
+  };
+  return { write: async d => { setTimeout(() => m.put(answer(d)), 8); }, next: m.next, alive: () => !dead, pause: 15, close: () => { dead = true; clearInterval(tick); clearInterval(seq); } };
+}
+function startDemo() {
+  disconnect(); newSession();
+  link.demo = true; link.port = simulator();
+  note("Demo mit simulierter Bahn. Rekorde und Rennen werden nicht gespeichert.");
+  loop(link.port, ++link.run).catch(() => disconnect());
+}
+
+/* ---------- Rennlogik ---------- */
+// phase: idle (Training läuft mit), armed, running, paused, finished
+let phase = "idle", cars = {}, light = 0, elapsed = 0, tick = performance.now(), flag = false, bestLap = null, fuelOn = false, lastRaw = 0, offset = 0, lastSeen = 0;
+const training = () => cfg.mode === "training";
+const lit = s => s >= 1 && s <= 6;
+const car = id => cars[id] ??= { id, laps: [], time: null, seen: 0, done: false, fuel: 15, pit: false };
+
+function newSession() {
+  cars = {}; phase = "idle"; elapsed = 0; flag = false; bestLap = null; lastRaw = 0; offset = 0; lastSeen = 0;
+  drivers.forEach((d, i) => d.on && car(i));
+  draw();
+}
+
+function receive(m) {
+  if (m.type === "ack" && m.cmd === "=") { lastRaw = 0; offset = 0; lastSeen = 0; }
+  if (m.type === "timer") crossing(m);
+  if (m.type === "status") {
+    fuelOn = (m.mode & 3) !== 0;
+    for (const c of Object.values(cars)) { c.fuel = m.fuel[c.id]; c.pit = !!(m.pit >> c.id & 1); }
+    if (m.start !== light) { const old = light; light = m.start; lightChanged(old); }
+  }
+}
+
+function lightChanged(old) {
+  if (light >= 2 && light <= 6) beep(440, .12);
+  if (lit(old) && !lit(light)) {
+    beep(880, .5);
+    if (phase === "armed" || phase === "paused") phase = "running";
+  } else if (lit(light) && phase === "running") phase = "paused";
+  draw();
+}
+
+function crossing({ id, time, sector }) {
+  if (id > 5 || sector !== 1) return;
+  if (training() ? phase !== "idle" : phase !== "running") return;
+  const now = performance.now();
+  if (time < lastRaw - 5000) offset += lastRaw + (now - lastSeen) - time;   // Uhr der Bahn wurde zurückgesetzt
+  lastRaw = Math.max(time, time < lastRaw - 5000 ? 0 : lastRaw); lastSeen = now;
+  const t = time + offset;
+  if (!drivers[id].on) { drivers[id].on = true; saveDrivers(); }
+  const c = car(id);
+  if (c.done) return;
+  if (c.time != null) {
+    const lap = t - c.time;
+    if (lap < cfg.min * 1000) return;
+    c.laps.push(lap);
+    lapDone(c, lap);
+  }
+  c.time = t; c.seen = now;
+  if (!training() && c.laps.length) raceCheck(c);
+  draw(); flash(id);
+}
+
+function lapDone(c, lap) {
+  const name = drivers[c.id].name, old = bestLap;
+  if (old == null || lap < old) bestLap = lap;
+  const top = records.filter(r => r.track === cfg.track).sort((a, b) => a.time - b.time)[0];
+  if (!link.demo) {
+    records.push({ track: cfg.track, name, time: lap, date: Date.now() });
+    const keep = new Map();   // je Strecke und Fahrer nur die beste Runde
+    for (const r of records.sort((a, b) => a.time - b.time)) { const k = r.track + "\n" + r.name; if (!keep.has(k)) keep.set(k, r); }
+    records = [...keep.values()]; save("records", records);
+  }
+  if (!link.demo && top && lap < top.time) say(`Streckenrekord! ${name}, ${spoken(lap)}`, 1);
+  else if (old != null && lap < old) say(`Bestzeit ${name}, ${spoken(lap)}`, 1);
+  else say(`${name}, ${spoken(lap)}`, 2);
+}
+
+function raceCheck(c) {
+  if (cfg.mode === "runden") {
+    const left = cfg.laps - c.laps.length;
+    if (left === 1 && !flag && ranking()[0] === c && !Object.values(cars).some(o => o !== c && o.laps.length >= c.laps.length)) say("Letzte Runde", 1);
+    if (left <= 0) flag = true;
+  }
+  if (flag) {
+    const first = !Object.values(cars).some(o => o.done);
+    c.done = true;
+    if (first) { c.winner = cfg.mode === "runden"; if (c.winner) say(`${drivers[c.id].name} gewinnt!`, 1); }
+    if (Object.values(cars).every(o => o.done || o.time == null)) finish();
+  }
+}
+
+function finish() {
+  if (phase === "finished") return;
+  phase = "finished";
+  const r = ranking().filter(c => c.laps.length);
+  if (r.length) {
+    if (!r[0].winner) say(`${drivers[r[0].id].name} gewinnt!`, 1);
+    if (!link.demo) {
+      history.unshift({ date: Date.now(), track: cfg.track, what: cfg.mode === "runden" ? cfg.laps + " Runden" : cfg.minutes + " Minuten",
+        res: r.map(c => ({ name: drivers[c.id].name, laps: c.laps.length, best: Math.min(...c.laps) })) });
+      history = history.slice(0, 30); save("history", history);
+    }
+  }
+  draw();
+}
+
+function ranking() {
+  const best = c => c.laps.length ? Math.min(...c.laps) : Infinity;
+  const cmp = (a, b) => a === b ? 0 : a < b ? -1 : 1;
+  return Object.values(cars).sort((a, b) => training()
+    ? cmp(best(a), best(b)) || a.id - b.id
+    : b.laps.length - a.laps.length || cmp(a.time ?? Infinity, b.time ?? Infinity) || a.id - b.id);
+}
+
+function mainAction() {
+  if (link.state !== "on") return;
+  if (training()) { newSession(); send(RESET); return; }
+  if (phase === "idle" || phase === "finished") {
+    newSession(); phase = "armed"; send(RESET);
+    if (!lit(light)) send(START);
+  } else if (phase === "running") send(START);
+  else if (light === 1) send(START);        // Ampel losschicken
+  draw();
+}
+
+/* ---------- Ton ---------- */
+let audio;
+function beep(f, len) {
+  if (!+cfg.voice || !audio || training()) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = f; g.gain.setValueAtTime(.2, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + len);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + len);
+}
+const spoken = ms => { const [a, b] = (ms / 1000).toFixed(2).split("."); return `${a} Komma ${b[0]} ${b[1]}`; };
+function say(text, level) {
+  if (+cfg.voice < level || !window.speechSynthesis) return;
+  if (level === 2 && speechSynthesis.pending) return;   // Rundenansagen nicht aufstauen
+  const u = new SpeechSynthesisUtterance(text); u.lang = "de-DE"; u.rate = 1.1; speechSynthesis.speak(u);
+}
+
+/* ---------- Display anlassen, solange verbunden ---------- */
+// Weg 1: Wake Lock des Browsers. Weg 2: unsichtbares, stummes Video, das Android ebenfalls wach hält.
+let lock = null, asking = false, lockError = "", videoError = "";
+const wach = $("wach");
+const wanted = () => cfg.awake && link.state !== "off";
+async function keepAwake() {
+  if (wanted() && !document.hidden) {
+    if (wach.paused) wach.play().then(() => videoError = "", e => videoError = e.name).then(showAwake);
+  } else if (!wach.paused) wach.pause();
+  if (asking) return;
+  asking = true;
+  try {
+    if (wanted() && !document.hidden && (!lock || lock.released)) { lock = await navigator.wakeLock.request("screen"); lockError = ""; }
+    if (!wanted() && lock) { const l = lock; lock = null; await l.release(); }
+  } catch (e) { lockError = navigator.wakeLock ? e.name : "nicht vorhanden"; }
+  asking = false;
+  showAwake();
+  if (!lockError && !document.hidden && wanted() !== !!(lock && !lock.released)) setTimeout(keepAwake, 50);
+}
+function showAwake() {
+  const a = !!(lock && !lock.released), v = !wach.paused && !videoError, b = $("awake");
+  b.textContent = !cfg.awake ? "Display darf ausgehen" : wanted() && !a && !v ? "Display: hier tippen" : "Display bleibt an";
+  b.setAttribute("aria-pressed", wanted() && (a || v));
+  $("diag").textContent = "Fassung 3. Display wach halten: " + (!wanted() ? "aus" : `Weg 1 ${a ? "aktiv" : lockError || "wartet"}, Weg 2 ${v ? "aktiv" : videoError || "wartet"}`) + ".";
+}
+
+/* ---------- Anzeige ---------- */
+const CAR = `<svg viewBox="0 0 58 26" aria-hidden="true"><path fill="#000" d="M8 0h10v26H8zM40 0h10v26H40z"/><path fill="currentColor" d="M3 5q0-2 3-2h34q12 1 16 7v6q-4 6-16 7H6q-3 0-3-2z"/><path fill="#111" d="M16 6h20q5 7 0 14H16q-3-7 0-14z"/><path fill="#fff" d="M52 6l3 3v2l-4-3zM52 20l3-3v-2l-4 3zM20 8h12v10H20z" opacity=".9"/><path fill="currentColor" d="M0 2h4v22H0z"/></svg>`;
+const ink = hex => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 140 ? "#111" : "#fff"; };
+const rows = {};
+function flash(id) { const r = rows[id]; if (!r) return; r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); }
+
+function setLink(s) {
+  link.state = s;
+  $("connect").textContent = { off: "Mit Bahn verbinden", wait: "Verbinde …", retry: "Verbinde neu …", on: link.demo ? "Demo beenden" : "Verbunden, trennen" }[s];
+  $("connect").classList.toggle("on", s === "on");
+  if (s !== "on") { light = 0; if (phase === "running") phase = "paused"; }
+  keepAwake();
+  draw();
+}
+function note(t, html) { $("note").hidden = !t; html ? $("noteText").innerHTML = t : $("noteText").textContent = t; }
+
+function draw() {
+  const list = ranking(), lead = list[0], tr = training();
+  $("board").style.height = `calc(var(--h) * ${Math.max(1, list.length)})`;
+  for (const id in rows) if (!cars[id]) { rows[id].remove(); delete rows[id]; }
+  list.forEach((c, i) => {
+    const d = drivers[c.id];
+    let r = rows[c.id];
+    if (!r) {
+      r = rows[c.id] = document.createElement("div"); r.className = "row";
+      r.innerHTML = `<div class="wrap"><div class="pos"></div><div class="name"></div><div class="v laps"></div><div class="v last"></div><div class="v best"></div><div class="v gap"></div><div class="slot"><div class="car">${CAR}</div><div class="fuel"><i></i></div></div></div>`;
+      $("board").append(r);
+    }
+    r.style.setProperty("--r", i); r.style.setProperty("--c", d.color); r.style.setProperty("--k", ink(d.color));
+    const best = c.laps.length ? Math.min(...c.laps) : null, last = c.laps.at(-1);
+    const q = s => r.querySelector(s);
+    q(".pos").textContent = i + 1;
+    q(".name").innerHTML = esc(d.name) + `<small>${c.done ? "im Ziel" : c.pit ? "in der Box" : ""}</small>`;
+    const v = (s, val, lab) => q(s).innerHTML = val + `<small>${lab}</small>`;
+    v(".laps", c.laps.length, "Runden"); v(".last", sec(last), "Letzte"); v(".best", sec(best), "Beste");
+    q(".best").classList.toggle("pb", best != null && best === bestLap);
+    let gap = "–";
+    if (c !== lead && c.laps.length) {
+      if (tr) gap = "+" + sec(best - Math.min(...lead.laps));
+      else { const n = lead.laps.length - c.laps.length; gap = n ? `+${n} Rd.` : "+" + sec(c.time - lead.time); }
+    }
+    v(".gap", gap, innerWidth > 900 ? "Rückstand" : c.laps.length + (c.laps.length === 1 ? " Runde" : " Runden"));
+    q(".fuel").hidden = !fuelOn; q(".fuel").classList.toggle("low", c.fuel < 4); q(".fuel i").style.width = c.fuel / 15 * 100 + "%";
+  });
+  document.querySelectorAll(".lights i").forEach((l, i) => l.classList.toggle("on", light === 1 || light >= 2 && light <= 6 && i < light - 1));
+  document.querySelectorAll("[data-mode]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.mode === cfg.mode); b.disabled = busy(); });
+  $("goal").hidden = tr; $("goalN").disabled = busy();
+  if (document.activeElement !== $("goalN")) $("goalN").value = cfg.mode === "zeit" ? cfg.minutes : cfg.laps;
+  $("goalU").textContent = cfg.mode === "zeit" ? "Minuten" : "Runden";
+  const on = link.state === "on", M = $("main");
+  M.textContent = tr ? "Zeiten zurücksetzen" : { idle: "Rennen vorbereiten", finished: "Neues Rennen", armed: "Ampel starten", running: "Pause", paused: "Weiterfahren" }[phase];
+  M.disabled = !on || (phase === "armed" || phase === "paused") && light !== 1;
+  $("stop").hidden = !busy();
+  $("hint").textContent = !on ? (link.state === "off" ? "Verbinde die Bahn oder probier die Demo." : "Verbindung wird aufgebaut …")
+    : tr ? "Freies Fahren, die schnellste Runde führt."
+    : { idle: "Bereit für das nächste Rennen.", armed: light > 1 ? "Achtung …" : "Autos vor die Start-Ziel-Linie stellen.", running: flag ? "Zielflagge! Runde zu Ende fahren." : "Rennen läuft.", paused: "Rennen unterbrochen.", finished: "Rennen beendet." }[phase];
+  clock(); tables(list);
+}
+const busy = () => ["armed", "running", "paused"].includes(phase);
+
+function clock() {
+  let t;
+  if (cfg.mode === "zeit") t = mmss(cfg.minutes * 60000 - elapsed + 999 * (elapsed > 0 && elapsed < cfg.minutes * 60000));
+  else if (cfg.mode === "runden") {
+    const n = Math.max(0, ...Object.values(cars).map(c => c.laps.length + (c.time != null && !c.done ? 1 : 0)));
+    t = Math.min(n, cfg.laps) + " / " + cfg.laps;
+  } else t = bestLap == null ? "–,––" : sec(bestLap);
+  if ($("clock").textContent !== t) $("clock").textContent = t;
+}
+
+let tableKey = "";
+function tables(list) {
+  const mine = records.filter(r => r.track === cfg.track);
+  const key = JSON.stringify([list.map(c => [c.id, c.laps.length, drivers[c.id].name]), cfg.track, mine, history.length]);
+  if (key === tableKey) return; tableKey = key;
+  const cols = [...list].sort((a, b) => a.id - b.id), n = Math.max(0, ...cols.map(c => c.laps.length));
+  let h = "";
+  for (let i = n; i > Math.max(0, n - 30); i--) h += `<tr><td>${i}</td>` + cols.map(c => `<td class="${c.laps[i - 1] != null && c.laps[i - 1] === Math.min(...c.laps) ? "b" : ""}">${c.laps[i - 1] == null ? "" : sec(c.laps[i - 1])}</td>`).join("") + "</tr>";
+  $("laps").innerHTML = n ? `<table><tr><th>Runde</th>${cols.map(c => `<th>${esc(drivers[c.id].name)}</th>`).join("")}</tr>${h}</table>` : `<p class="dim">Noch keine Runde gefahren.</p>`;
+  $("recT").textContent = "Rekorde: " + cfg.track;
+  $("recs").innerHTML = mine.slice(0, 8).map((r, i) => `<li><span>${i + 1}. ${esc(r.name)} <span class="dim">${new Date(r.date).toLocaleDateString("de-DE")}</span></span><b>${sec(r.time)}</b></li>`).join("") || `<li class="dim">Noch kein Rekord auf dieser Strecke.</li>`;
+  $("hist").innerHTML = history.slice(0, 6).map(g => `<li><span>${g.res.map((x, i) => `${i + 1}. ${esc(x.name)}`).join(", ")}<br><span class="dim">${esc(g.track)}, ${esc(g.what)}</span></span><b>${new Date(g.date).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })}</b></li>`).join("") || `<li class="dim">Noch kein Rennen gefahren.</li>`;
+}
+
+function frame() {
+  const now = performance.now(), dt = now - tick; tick = now;
+  if (phase === "running") {
+    elapsed += dt;
+    if (cfg.mode === "zeit" && !flag && elapsed >= cfg.minutes * 60000) {
+      flag = true; say("Zeit abgelaufen, letzte Runde zu Ende fahren", 1); draw();
+      if (Object.values(cars).every(c => c.time == null)) finish();
+    }
+    clock();
+  }
+  const moving = link.state === "on" && !lit(light) && (training() || phase === "running");
+  for (const c of Object.values(cars)) {
+    if (!moving && c.time != null) c.seen += dt;      // Ampel an: Autos stehen
+    const ref = c.laps.at(-1) || 6000, p = c.time == null ? 0 : c.done ? 1 : Math.min(.97, (now - c.seen) / ref);
+    const el = rows[c.id]?.querySelector(".car");
+    if (el) el.style.transform = `translateX(${p * (el.parentNode.clientWidth - 72)}px)`;
+  }
+}
+setInterval(frame, 40);
+
+/* ---------- Einstellungen ---------- */
+function drawSetup() {
+  $("drv").innerHTML = drivers.map((d, i) => `<div class="d">
+    <input type="checkbox" id="on${i}" ${d.on ? "checked" : ""} aria-label="Regler ${i + 1} fährt mit">
+    <input type="color" id="co${i}" value="${esc(d.color)}" aria-label="Farbe Regler ${i + 1}">
+    <input id="na${i}" value="${esc(d.name)}" maxlength="20" aria-label="Name Regler ${i + 1}">
+    ${[["speed", "Tempo"], ["brake", "Bremse"]].map(([k, l]) => `<label><span>${l}: <b id="${k}T${i}">${d[k] ?? "unverändert"}</b></span><input type="range" min="1" max="10" id="${k}${i}" value="${d[k] ?? (k === "speed" ? 10 : 5)}" ${link.state === "on" ? "" : "disabled"}></label>`).join("")}
+  </div>`).join("");
+  drivers.forEach((d, i) => {
+    $("on" + i).onchange = e => { d.on = e.target.checked; if (d.on) car(i); else if (!busy()) delete cars[i]; saveDrivers(); draw(); };
+    $("co" + i).oninput = e => { d.color = e.target.value; saveDrivers(); draw(); };
+    $("na" + i).oninput = e => { d.name = e.target.value.trim() || "Fahrer " + (i + 1); saveDrivers(); draw(); };
+    for (const [k, w, map] of [["speed", 0, SPEED], ["brake", 1, BRAKE]]) {
+      $(k + i).oninput = e => $(k + "T" + i).textContent = e.target.value;
+      $(k + i).onchange = e => { d[k] = +e.target.value; saveDrivers(); send(word(w, i, map[d[k]], 2)); };
+    }
+  });
+  $("oTrack").value = cfg.track; $("oVoice").value = cfg.voice; $("oMin").value = cfg.min;
+  $("wipe").textContent = "Rekorde dieser Strecke löschen"; armed = false;
+}
+let armed = false;
+$("setup").onclick = () => { drawSetup(); $("dlg").showModal(); };
+$("close").onclick = () => $("dlg").close();
+$("oTrack").onchange = e => { cfg.track = e.target.value.trim() || "Unsere Bahn"; saveCfg(); draw(); };
+$("oVoice").onchange = e => { cfg.voice = +e.target.value; saveCfg(); };
+$("oMin").onchange = e => { cfg.min = Math.min(60, Math.max(.5, +e.target.value || 1)); saveCfg(); };
+$("wipe").onclick = e => {
+  if (!armed) { armed = true; e.target.textContent = "Wirklich löschen?"; return; }
+  records = records.filter(r => r.track !== cfg.track); save("records", records); armed = false; e.target.textContent = "Gelöscht"; draw();
+};
+
+/* ---------- Bedienung ---------- */
+$("connect").onclick = () => link.state === "off" ? connect() : (disconnect(), note(""));
+$("demo").onclick = startDemo;
+$("main").onclick = mainAction;
+$("stop").onclick = () => { if (phase === "armed") { newSession(); if (light === 1) send(START); } else { finish(); if (light === 1) send(START); } };
+$("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { cfg.mode = b.dataset.mode; saveCfg(); newSession(); });
+$("goalN").onchange = e => { const n = Math.min(999, Math.max(1, Math.round(+e.target.value) || 1)); e.target.value = n; cfg[cfg.mode === "zeit" ? "minutes" : "laps"] = n; saveCfg(); draw(); };
+addEventListener("pointerdown", () => { try { audio ??= new AudioContext(); audio.resume(); } catch {} });
+addEventListener("keydown", e => { if (e.code === "Space" && !$("dlg").open && !e.target.closest("button,input,select,a")) { e.preventDefault(); if (!$("main").disabled) mainAction(); } });
+document.addEventListener("visibilitychange", keepAwake);
+addEventListener("pointerup", keepAwake);
+setInterval(keepAwake, 5000);   // falls Android die Sperre zwischendurch aufhebt
+$("awake").onclick = e => { if (e.target.textContent !== "Display: hier tippen") { cfg.awake = !cfg.awake; saveCfg(); } keepAwake(); };
+keepAwake();
+newSession();
+}
+</script>
+</body>
+</html>
