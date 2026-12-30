@@ -187,7 +187,7 @@ function parse(raw) {
 }
 
 /* ---------- Verbindung: abwechselnd fragen und Antwort abwarten ---------- */
-const link = { state: "off", port: null, queue: [], demo: false, run: 0 };
+const link = { state: "off", port: null, queue: [], demo: false, run: 0, answers: 0, drops: 0, why: "", how: "" };
 const send = (...m) => { if (link.state === "on") link.queue.push(...m); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -198,12 +198,12 @@ async function loop(port, run) {
     let reply = null;
     try {
       const answer = port.next();
-      await port.write(msg);
+      await Promise.race([port.write(msg), answer, wait(1500)]);   // manche Browser melden das Senden nie als fertig
       reply = await Promise.race([answer, wait(1000)]);
-    } catch (e) { if (!port.alive()) throw e; await wait(200); }
+    } catch (e) { link.why = e.message || e.name; if (!port.alive()) throw e; await wait(200); }
     if (link.run !== run) return;
-    if (!reply) { if (++silent > 4 || !port.alive()) throw Error("Keine Antwort"); continue; }
-    silent = 0;
+    if (!reply) { if (!port.alive()) throw Error("Adapter hat getrennt"); if (++silent > (first ? 8 : 5)) throw Error("Keine Antwort der Bahn"); continue; }
+    silent = 0; link.answers++;
     if (first) { first = false; setLink("on"); }
     receive(parse(reply));
     if (port.pause) await wait(port.pause);
@@ -220,9 +220,24 @@ async function openBle(device) {
   const svc = await server.getPrimaryService(SVC);
   const [out, inp] = [await svc.getCharacteristic(OUT), await svc.getCharacteristic(NOT)];
   const m = mailbox();
-  inp.oncharacteristicvaluechanged = e => { const v = e.target.value; m.put(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength))); };
+  let heard = false, sent = 0, way = 0;
+  const onValue = e => {
+    const v = e.target?.value || inp.value; if (!v) return;
+    heard = true; m.put(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)));
+  };
+  inp.addEventListener("characteristicvaluechanged", onValue);
   await inp.startNotifications();
-  return { write: d => out.writeValue(d), next: m.next, alive: () => device.gatt.connected, close: () => { try { device.gatt.disconnect(); } catch {} } };
+  // Sendearten durchprobieren, bis die Bahn antwortet: iPad-Browser unterstützen nicht jede
+  const p = out.properties || {};
+  const order = p.writeWithoutResponse && !p.write ? ["writeValueWithoutResponse", "writeValue", "writeValueWithResponse"] : ["writeValue", "writeValueWithResponse", "writeValueWithoutResponse"];
+  const ways = order.filter(w => typeof out[w] === "function");
+  const write = d => {
+    if (!heard && sent && sent % 2 === 0) way = (way + 1) % ways.length;
+    sent++; link.how = ways[way];
+    return out[ways[way]](d);
+  };
+  return { write, next: m.next, alive: () => device.gatt.connected !== false,
+    close: () => { inp.removeEventListener("characteristicvaluechanged", onValue); try { device.gatt.disconnect(); } catch {} } };
 }
 
 async function connect(all) {
@@ -243,6 +258,7 @@ async function connect(all) {
   }
   disconnect(); newSession();
   const run = ++link.run; let tries = 0;
+  link.answers = link.drops = 0; link.why = "";
   link.demo = false;
   while (link.run === run) {
     setLink(tries ? "retry" : "wait");
@@ -257,6 +273,8 @@ async function connect(all) {
       if (link.run !== run) return;
       port?.close();
       if (link.state === "on") tries = 0;
+      link.drops++; link.why = e.message || e.name;
+      note(`Verbindung unterbrochen: ${link.why}. Abbrüche ${link.drops}, Antworten ${link.answers}, Sendeart ${link.how || "keine"}. Neuer Versuch …`);
       if (++tries > 8) { disconnect(); note("Die Verbindung klappt nicht. Schalte die Control Unit kurz aus und wieder ein und verbinde neu."); return; }
       setLink("retry");
       await wait(Math.min(1500 * tries, 6000));
@@ -459,7 +477,7 @@ function showAwake() {
   const a = !!(lock && !lock.released), v = !wach.paused && !videoError, b = $("awake");
   b.textContent = !cfg.awake ? "Display darf ausgehen" : wanted() && !a && !v ? "Display: hier tippen" : "Display bleibt an";
   b.setAttribute("aria-pressed", wanted() && (a || v));
-  $("diag").textContent = "Fassung 3. Display wach halten: " + (!wanted() ? "aus" : `Weg 1 ${a ? "aktiv" : lockError || "wartet"}, Weg 2 ${v ? "aktiv" : videoError || "wartet"}`) + ".";
+  $("diag").textContent = "Fassung 4. Display wach halten: " + (!wanted() ? "aus" : `Weg 1 ${a ? "aktiv" : lockError || "wartet"}, Weg 2 ${v ? "aktiv" : videoError || "wartet"}`) + `. Verbindung: ${link.answers} Antworten, ${link.drops} Abbrüche${link.why ? " (" + link.why + ")" : ""}, ${link.how || "keine Sendeart"}.`;
 }
 
 /* ---------- Anzeige ---------- */
